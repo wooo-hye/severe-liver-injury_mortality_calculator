@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Severe Liver Injury Mortality Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .calculator {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #2d3748;
+            font-size: 28px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #718096;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2d3748;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f7fafc;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .risk-value {
+            font-size: 48px;
+            font-weight: 800;
+            text-align: center;
+            margin: 20px 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .risk-category {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .recommendation {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .recommendation h3 {
+            margin-bottom: 10px;
+            color: #2d3748;
+        }
+        
+        .recommendation ul {
+            margin-left: 20px;
+            line-height: 1.8;
+            color: #4a5568;
+        }
+        
+        .low { color: #38a169; }
+        .moderate { color: #d69e2e; }
+        .high { color: #dd6b20; }
+        .very-high { color: #e53e3e; }
+        
+        .footer {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e2e8f0;
+            text-align: center;
+            font-size: 13px;
+            color: #718096;
+        }
+        
+        @media (max-width: 768px) {
+            .calculator {
+                padding: 25px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <h1>🏥 Severe Liver Injury Mortality Calculator</h1>
+        <div class="subtitle">AAST Grade 4-6 | Operative Patients</div>
+        
+        <div class="input-group">
+            <label>Age (years)</label>
+            <input type="number" id="age" min="0" max="120" placeholder="Enter age">
+        </div>
+        
+        <div class="input-group">
+            <label>Sex</label>
+            <select id="sex">
+                <option value="">Select sex</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+            </select>
+        </div>
+        
+        <div class="input-group">
+            <label>Liver Injury Grade (AAST)</label>
+            <select id="liver_ais">
+                <option value="">Select grade</option>
+                <option value="4">Grade 4</option>
+                <option value="5-6">Grade 5-6</option>
+            </select>
+        </div>
+        
+        <div class="input-group">
+            <label>Lowest Systolic Blood Pressure (mmHg)</label>
+            <input type="number" id="sbp" min="0" max="250" placeholder="Enter lowest SBP">
+        </div>
+        
+        <button onclick="calculateRisk()">Calculate Risk</button>
+        
+        <div id="result" class="result">
+            <div class="risk-value" id="riskValue"></div>
+            <div class="risk-category" id="riskCategory"></div>
+            <div class="recommendation">
+                <h3>Clinical Recommendations</h3>
+                <ul id="recommendations"></ul>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <strong>Model Performance:</strong> C-statistic 0.876 (95% CI: 0.818-0.934)<br>
+            N=148 | Events=46 (31.1%) | Validation: Bootstrap 200 iterations
+        </div>
+    </div>
+    
+    <script>
+        // MODEL COEFFICIENTS - REPLACE WITH YOUR VALUES FROM R
+        const COEF = {
+            intercept: 1.8527,      // ← R에서 복사한 값으로 교체
+            age: 0.0294,            // ← R에서 복사한 값으로 교체
+            sex_male: 0.1232,       // ← R에서 복사한 값으로 교체
+            liver_ais_5_6: 1.0631,  // ← R에서 복사한 값으로 교체
+            sbp: -0.0659            // ← R에서 복사한 값으로 교체
+        };
+        
+        function calculateRisk() {
+            const age = parseFloat(document.getElementById('age').value);
+            const sex = document.getElementById('sex').value;
+            const liverAIS = document.getElementById('liver_ais').value;
+            const sbp = parseFloat(document.getElementById('sbp').value);
+            
+            if (!age || !sex || !liverAIS || !sbp) {
+                alert('Please fill all fields');
+                return;
+            }
+            
+            if (age < 0 || age > 120 || sbp < 0 || sbp > 250) {
+                alert('Please enter valid values');
+                return;
+            }
+            
+            // Convert to model values
+            const sexVal = (sex === 'Male') ? 1 : 0;
+            const aisVal = (liverAIS === '5-6') ? 1 : 0;
+            
+            // Calculate logit
+            const logit = COEF.intercept +
+                         COEF.age * age +
+                         COEF.sex_male * sexVal +
+                         COEF.liver_ais_5_6 * aisVal +
+                         COEF.sbp * sbp;
+            
+            // Convert to probability
+            const prob = 1 / (1 + Math.exp(-logit));
+            const risk = prob * 100;
+            
+            // Display
+            document.getElementById('riskValue').textContent = risk.toFixed(1) + '%';
+            
+            let category, cssClass, recs;
+            if (risk < 20) {
+                category = '🟢 LOW RISK';
+                cssClass = 'low';
+                recs = [
+                    'Standard postoperative care',
+                    'Ward or step-down unit admission',
+                    'Routine vital sign monitoring'
+                ];
+            } else if (risk < 40) {
+                category = '🟡 MODERATE RISK';
+                cssClass = 'moderate';
+                recs = [
+                    'Enhanced monitoring required',
+                    'ICU admission recommended',
+                    'Prepare for potential complications'
+                ];
+            } else if (risk < 60) {
+                category = '🟠 HIGH RISK';
+                cssClass = 'high';
+                recs = [
+                    'ICU admission mandatory',
+                    'Aggressive resuscitation required',
+                    'Consider damage control surgery',
+                    'Family counseling recommended'
+                ];
+            } else {
+                category = '🔴 VERY HIGH RISK';
+                cssClass = 'very-high';
+                recs = [
+                    'ICU admission mandatory',
+                    'Damage control surgery indicated',
+                    'Massive transfusion protocol',
+                    'Realistic family counseling essential'
+                ];
+            }
+            
+            document.getElementById('riskCategory').innerHTML = 
+                `<span class="${cssClass}">${category}</span>`;
+            
+            const recList = document.getElementById('recommendations');
+            recList.innerHTML = '';
+            recs.forEach(rec => {
+                const li = document.createElement('li');
+                li.textContent = rec;
+                recList.appendChild(li);
+            });
+            
+            document.getElementById('result').classList.add('show');
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>
